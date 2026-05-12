@@ -21,15 +21,23 @@ struct ClipboardRowView: View {
     let isSelected: Bool
     let onPaste: () -> Void
     let onDelete: () -> Void
+    let onTogglePin: () -> Void
 
     @State private var isHovered = false
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "doc.on.clipboard")
-                .font(.system(size: 14, weight: .light))
-                .foregroundColor(isSelected ? .white.opacity(0.9) : .secondary)
-                .frame(width: 20)
+            // Pin button — always visible on the left, replaces the clipboard icon
+            Button(action: onTogglePin) {
+                Image(systemName: item.isPinned ? "pin.fill" : "pin")
+                    .font(.system(size: 13, weight: .light))
+                    .foregroundColor(item.isPinned
+                        ? (isSelected ? .white : .accentColor)
+                        : (isSelected ? .white.opacity(0.5) : Color.primary.opacity(0.2)))
+            }
+            .buttonStyle(.plain)
+            .help(item.isPinned ? "Unpin" : "Pin")
+            .frame(width: 20)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.preview)
@@ -46,7 +54,8 @@ struct ClipboardRowView: View {
 
             Spacer(minLength: 0)
 
-            if isHovered || isSelected {
+            // Delete button on the right — hidden for pinned items
+            if (isHovered || isSelected) && !item.isPinned {
                 Button(action: onDelete) {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 14))
@@ -139,6 +148,11 @@ struct ClipboardListView: View {
                                                 nav.selectedIndex = max(0, filtered.count - 2)
                                             }
                                         }
+                                    },
+                                    onTogglePin: {
+                                        withAnimation(.spring(response: 0.25)) {
+                                            store.togglePin(item: item)
+                                        }
                                     }
                                 )
                                 .id(index)
@@ -161,7 +175,7 @@ struct ClipboardListView: View {
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
                 Spacer()
-                Text("↑↓ navigate · ↵ paste · esc close")
+                Text("↑↓ navigate · ↵ paste · ⌫ delete · ⌘⌫ clear all · esc close")
                     .font(.system(size: 10))
                     .foregroundColor(.secondary)
             }

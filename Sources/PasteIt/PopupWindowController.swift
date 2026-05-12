@@ -182,6 +182,18 @@ final class PopupWindowController: NSWindowController {
                 pasteItem(filtered[nav.selectedIndex])
             }
             return nil
+        case 51: // delete / cmd+delete
+            if event.modifierFlags.contains(.command) {
+                ClipboardStore.shared.clearAll()
+                nav.selectedIndex = 0
+            } else if !filtered.isEmpty, nav.selectedIndex < filtered.count {
+                let item = filtered[nav.selectedIndex]
+                if !item.isPinned {
+                    ClipboardStore.shared.remove(item: item)
+                    nav.selectedIndex = min(nav.selectedIndex, max(0, filtered.count - 2))
+                }
+            }
+            return nil
         case 53: // escape
             hide()
             return nil

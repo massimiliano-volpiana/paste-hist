@@ -9,52 +9,62 @@ final class ClipboardStore: ObservableObject {
     private let maxItems = 50
     private let defaultsKey = "pasteIt.clipboardHistory"
 
-    private init() {
-        load()
-    }
+    private init() { load() }
 
     func add(text: String) {
-        // Ignore empty strings
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        // Ignore consecutive duplicates
-        if let first = items.first, first.text == text { return }
+        // Ignore if identical to the most recent unpinned item
+        let firstUnpinned = items.first { !$0.isPinned }
+        if firstUnpinned?.text == text { return }
 
         let item = ClipboardItem(text: text)
-        items.insert(item, at: 0)
-        if items.count > maxItems {
-            items = Array(items.prefix(maxItems))
+        // Insert after pinned items so pins always stay on top
+        let insertIndex = items.firstIndex { !$0.isPinned } ?? items.endIndex
+        items.insert(item, at: insertIndex)
+
+        // Trim only unpinned items to respect the max limit
+        var unpinned = items.filter { !$0.isPinned }
+        if unpinned.count > maxItems {
+            unpinned = Array(unpinned.prefix(maxItems))
+            items = items.filter { $0.isPinned } + unpinned
         }
         save()
     }
 
+    func togglePin(item: ClipboardItem) {
+        guard let index = items.firstIndex(of: item) else { return }
+        items[index].isPinned.toggle()
+        // Re-sort: pinned on top, unpinned below sorted by original order
+        let pinned   = items.filter { $0.isPinned }
+        let unpinned = items.filter { !$0.isPinned }
+        items = pinned + unpinned
+        save()
+    }
+
     func remove(item: ClipboardItem) {
+        guard !item.isPinned else { return }
         items.removeAll { $0.id == item.id }
         save()
     }
 
     func clearAll() {
-        items.removeAll()
+        // Keep pinned items
+        items = items.filter { $0.isPinned }
         save()
     }
 
     // MARK: - Persistence
 
     private func save() {
-        do {
-            let data = try JSONEncoder().encode(items)
+        if let data = try? JSONEncoder().encode(items) {
             UserDefaults.standard.set(data, forKey: defaultsKey)
-        } catch {
-            print("ClipboardStore: failed to save — \(error)")
         }
     }
 
     private func load() {
-        guard let data = UserDefaults.standard.data(forKey: defaultsKey) else { return }
-        do {
-            items = try JSONDecoder().decode([ClipboardItem].self, from: data)
-        } catch {
-            print("ClipboardStore: failed to load — \(error)")
-            items = []
-        }
+        guard let data = UserDefaults.standard.data(forKey: defaultsKey),
+              let saved = try? JSONDecoder().decode([ClipboardItem].self, from: data)
+        else { return }
+        items = saved
     }
 }

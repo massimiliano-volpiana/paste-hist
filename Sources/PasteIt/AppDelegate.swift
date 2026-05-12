@@ -48,19 +48,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
 
         // No key equivalent here — the hotkey is handled by Carbon globally
-        let showItem = NSMenuItem(title: "Mostra Storico", action: #selector(togglePopup), keyEquivalent: "")
+        let showItem = NSMenuItem(title: "Show History", action: #selector(togglePopup), keyEquivalent: "")
         showItem.target = self
         menu.addItem(showItem)
 
         menu.addItem(.separator())
 
-        let clearItem = NSMenuItem(title: "Cancella tutto", action: #selector(clearAll), keyEquivalent: "")
+        let clearItem = NSMenuItem(title: "Clear All", action: #selector(clearAll), keyEquivalent: "")
         clearItem.target = self
         menu.addItem(clearItem)
 
         menu.addItem(.separator())
 
-        let quitItem = NSMenuItem(title: "Esci", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quitItem)
 
         statusItem?.menu = menu
@@ -93,10 +93,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func clearAll() {
         let alert = NSAlert()
-        alert.messageText = "Cancella tutto lo storico?"
-        alert.informativeText = "Questa azione non può essere annullata."
-        alert.addButton(withTitle: "Cancella")
-        alert.addButton(withTitle: "Annulla")
+        alert.messageText = "Clear all history?"
+        alert.informativeText = "This action cannot be undone."
+        alert.addButton(withTitle: "Clear")
+        alert.addButton(withTitle: "Cancel")
         alert.alertStyle = .warning
         if alert.runModal() == .alertFirstButtonReturn {
             ClipboardStore.shared.clearAll()

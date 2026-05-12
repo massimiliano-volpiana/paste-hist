@@ -4,15 +4,15 @@ import AppKit
 // MARK: - Relative time helper
 private func relativeTime(from date: Date) -> String {
     let seconds = Int(Date().timeIntervalSince(date))
-    if seconds < 5  { return "adesso" }
-    if seconds < 60 { return "\(seconds) sec fa" }
+    if seconds < 5  { return "just now" }
+    if seconds < 60 { return "\(seconds)s ago" }
     let minutes = seconds / 60
-    if minutes < 60 { return "\(minutes) min fa" }
+    if minutes < 60 { return "\(minutes)m ago" }
     let hours = minutes / 60
-    if hours < 24   { return "\(hours) ore fa" }
+    if hours < 24   { return "\(hours)h ago" }
     let days = hours / 24
-    if days == 1    { return "ieri" }
-    return "\(days) giorni fa"
+    if days == 1    { return "yesterday" }
+    return "\(days) days ago"
 }
 
 // MARK: - Single row
@@ -94,7 +94,7 @@ struct ClipboardListView: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundColor(.secondary)
                     .font(.system(size: 13))
-                TextField("Cerca…", text: $nav.searchText)
+                TextField("Search…", text: $nav.searchText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 14))
                     .focused($searchFocused)
@@ -118,7 +118,7 @@ struct ClipboardListView: View {
                     Image(systemName: "clipboard")
                         .font(.system(size: 36, weight: .ultraLight))
                         .foregroundColor(.secondary)
-                    Text(store.items.isEmpty ? "Nessun elemento nel clipboard" : "Nessun risultato")
+                    Text(store.items.isEmpty ? "Nothing copied yet" : "No results")
                         .font(.system(size: 13))
                         .foregroundColor(.secondary)
                 }
@@ -157,11 +157,11 @@ struct ClipboardListView: View {
 
             // Footer
             HStack {
-                Text("\(store.items.count) element\(store.items.count == 1 ? "o" : "i")")
+                Text("\(store.items.count) \(store.items.count == 1 ? "item" : "items")")
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
                 Spacer()
-                Text("↑↓ naviga · ↵ incolla · esc chiudi")
+                Text("↑↓ navigate · ↵ paste · esc close")
                     .font(.system(size: 10))
                     .foregroundColor(.secondary)
             }

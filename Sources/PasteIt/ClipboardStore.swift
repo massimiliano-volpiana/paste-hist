@@ -6,7 +6,6 @@ final class ClipboardStore: ObservableObject {
 
     @Published private(set) var items: [ClipboardItem] = []
 
-    private let maxItems = 50
     private let defaultsKey = "pasteIt.clipboardHistory"
 
     private init() { load() }
@@ -23,9 +22,10 @@ final class ClipboardStore: ObservableObject {
         items.insert(item, at: insertIndex)
 
         // Trim only unpinned items to respect the max limit
+        let max = AppSettings.shared.maxItems
         var unpinned = items.filter { !$0.isPinned }
-        if unpinned.count > maxItems {
-            unpinned = Array(unpinned.prefix(maxItems))
+        if unpinned.count > max {
+            unpinned = Array(unpinned.prefix(max))
             items = items.filter { $0.isPinned } + unpinned
         }
         save()
@@ -53,15 +53,26 @@ final class ClipboardStore: ObservableObject {
         save()
     }
 
+    func trimToMax() {
+        let max = AppSettings.shared.maxItems
+        var unpinned = items.filter { !$0.isPinned }
+        guard unpinned.count > max else { return }
+        unpinned = Array(unpinned.prefix(max))
+        items = items.filter { $0.isPinned } + unpinned
+        save()
+    }
+
     // MARK: - Persistence
 
     private func save() {
+        guard AppSettings.shared.persistHistory else { return }
         if let data = try? JSONEncoder().encode(items) {
             UserDefaults.standard.set(data, forKey: defaultsKey)
         }
     }
 
     private func load() {
+        guard AppSettings.shared.persistHistory else { return }
         guard let data = UserDefaults.standard.data(forKey: defaultsKey),
               let saved = try? JSONDecoder().decode([ClipboardItem].self, from: data)
         else { return }

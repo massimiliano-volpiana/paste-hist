@@ -28,8 +28,6 @@ final class HotkeyManager {
             eventClass: OSType(kEventClassKeyboard),
             eventKind: UInt32(kEventHotKeyPressed)
         )
-
-        // Install handler on the application event target
         InstallEventHandler(
             GetApplicationEventTarget(),
             hotKeyHandler,
@@ -39,18 +37,21 @@ final class HotkeyManager {
             &eventHandlerRef
         )
 
-        // Cmd + Shift + V
-        let modifiers = UInt32(cmdKey | shiftKey)
-        var hotKeyID = EventHotKeyID(signature: OSType(0x5049_5431), id: 1) // 'PIT1'
-
+        let s = AppSettings.shared
+        var hotKeyID = EventHotKeyID(signature: OSType(0x5049_5431), id: 1)
         RegisterEventHotKey(
-            UInt32(kVK_ANSI_V),
-            modifiers,
+            s.hotkeyKeyCode,
+            s.hotkeyModifiers,
             hotKeyID,
             GetApplicationEventTarget(),
             0,
             &hotKeyRef
         )
+    }
+
+    func reregister() {
+        unregister()
+        register()
     }
 
     func unregister() {

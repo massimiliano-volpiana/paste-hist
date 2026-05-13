@@ -15,6 +15,73 @@ private func relativeTime(from date: Date) -> String {
     return "\(days) days ago"
 }
 
+// MARK: - Help popover
+private struct HelpView: View {
+    @ObservedObject private var settings = AppSettings.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("How it works")
+                .font(.system(size: 13, weight: .semibold))
+
+            Group {
+                HelpRow(icon: "keyboard",
+                        text: "Open with \(AppSettings.displayString(for: settings.hotkeyKeyCode, modifiers: settings.hotkeyModifiers)) from anywhere")
+                HelpRow(icon: "arrow.up.arrow.down", text: "↑↓ navigate · ↵ paste into previous app")
+                HelpRow(icon: "pin", text: "Pin items to keep them forever at the top")
+                HelpRow(icon: "trash", text: "⌘⌫ delete item · ⌘⇧⌫ clear all unpinned")
+                HelpRow(icon: "internaldrive",
+                        text: settings.persistHistory
+                            ? "History saved on disk — survives restarts and shutdowns"
+                            : "History not saved — cleared on restart")
+                HelpRow(icon: "number",
+                        text: "Up to \(settings.maxItems) items kept; oldest removed automatically")
+            }
+        }
+        .padding(14)
+        .frame(width: 300)
+    }
+}
+
+private struct HelpRow: View {
+    let icon: String
+    let text: String
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 11))
+                .foregroundColor(.secondary)
+                .frame(width: 16)
+            Text(text)
+                .font(.system(size: 12))
+                .foregroundColor(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+// MARK: - Filter chip
+private struct FilterChip: View {
+    let label: String
+    let isActive: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(label)
+                .font(.system(size: 11, weight: isActive ? .semibold : .regular))
+                .foregroundColor(isActive ? .white : .primary.opacity(0.7))
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 20)
+                        .fill(isActive ? Color.accentColor : Color.primary.opacity(0.08))
+                )
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 // MARK: - Single row
 struct ClipboardRowView: View {
     let item: ClipboardItem
@@ -86,14 +153,17 @@ struct ClipboardListView: View {
     @ObservedObject private var store = ClipboardStore.shared
     @ObservedObject private var nav   = NavigationState.shared
     @FocusState private var searchFocused: Bool
+    @State private var showHelp = false
 
     var onPaste: (ClipboardItem) -> Void
     var onClose: () -> Void
 
     private var filtered: [ClipboardItem] {
-        nav.searchText.isEmpty
-            ? store.items
-            : store.items.filter { $0.text.localizedCaseInsensitiveContains(nav.searchText) }
+        store.items.filter { item in
+            let matchesSearch = nav.searchText.isEmpty || item.text.localizedCaseInsensitiveContains(nav.searchText)
+            let matchesFilter = nav.activeFilter == .all || item.clipType == nav.activeFilter
+            return matchesSearch && matchesFilter
+        }
     }
 
     var body: some View {
@@ -118,6 +188,19 @@ struct ClipboardListView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .background(Color.primary.opacity(0.05))
+
+            // Filter chips
+            HStack(spacing: 6) {
+                ForEach(ClipType.allCases, id: \.self) { type in
+                    FilterChip(label: type.label, isActive: nav.activeFilter == type) {
+                        nav.activeFilter = type
+                        nav.selectedIndex = 0
+                    }
+                }
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
 
             Divider()
 
@@ -175,19 +258,36 @@ struct ClipboardListView: View {
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
                 Spacer()
-                Text("↑↓ navigate · ↵ paste · ⌫ delete · ⌘⌫ clear all · esc close")
+                Text("↑↓ navigate · ↵ paste · ⌘⌫ delete · ⌘⇧⌫ clear all · esc close")
                     .font(.system(size: 10))
                     .foregroundColor(.secondary)
+                Button {
+                    showHelp.toggle()
+                } label: {
+                    Image(systemName: "questionmark.circle")
+                        .font(.system(size: 13))
+                        .foregroundColor(.secondary)
+                }
+                .buttonStyle(.plain)
+                .popover(isPresented: $showHelp, arrowEdge: .top) {
+                    HelpView()
+                }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 7)
             .background(Color.primary.opacity(0.03))
         }
-        .background(.ultraThinMaterial)
+        .background(.regularMaterial)
         .onAppear {
             nav.reset()
         }
         .onChange(of: nav.searchText) { _ in
+            nav.selectedIndex = 0
+        }
+        .onChange(of: searchFocused) { focused in
+            nav.isSearchFocused = focused
+        }
+        .onChange(of: nav.activeFilter) { _ in
             nav.selectedIndex = 0
         }
     }

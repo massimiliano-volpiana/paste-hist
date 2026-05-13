@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var popupController: PopupWindowController?
     private let clipboardMonitor = ClipboardMonitor.shared
     private var hotkeyObserver: Any?
+    private var settingsWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         PasteLog.clear()
@@ -54,6 +55,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(.separator())
 
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        menu.addItem(settingsItem)
+
+        menu.addItem(.separator())
+
         let clearItem = NSMenuItem(title: "Clear All", action: #selector(clearAll), keyEquivalent: "")
         clearItem.target = self
         menu.addItem(clearItem)
@@ -87,6 +94,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.popupController?.toggle()
         }
         HotkeyManager.shared.register()
+    }
+
+    // MARK: - Settings
+
+    @objc private func openSettings() {
+        if let win = settingsWindow, win.isVisible {
+            win.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+        let hosting = NSHostingController(rootView: SettingsView())
+        let window = NSWindow(contentViewController: hosting)
+        window.title = "PasteIt Settings"
+        window.styleMask = [.titled, .closable, .fullSizeContentView]
+        window.titlebarAppearsTransparent = true
+        window.backgroundColor = .clear
+        window.isOpaque = false
+        window.hasShadow = true
+        if let cv = window.contentView {
+            cv.wantsLayer = true
+            cv.layer?.cornerRadius = 12
+            cv.layer?.masksToBounds = true
+        }
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        settingsWindow = window
     }
 
     // MARK: - Actions

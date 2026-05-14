@@ -1,8 +1,27 @@
 import Foundation
 import Carbon
+import ServiceManagement
 
 final class AppSettings: ObservableObject {
     static let shared = AppSettings()
+
+    @Published var launchAtLogin: Bool {
+        didSet {
+            do {
+                if launchAtLogin {
+                    try SMAppService.mainApp.register()
+                } else {
+                    try SMAppService.mainApp.unregister()
+                }
+            } catch {
+                launchAtLogin = !launchAtLogin // revert on failure
+            }
+        }
+    }
+
+    @Published var captureImages: Bool {
+        didSet { UserDefaults.standard.set(captureImages, forKey: Keys.captureImages) }
+    }
 
     @Published var persistHistory: Bool {
         didSet {
@@ -35,14 +54,17 @@ final class AppSettings: ObservableObject {
     }
 
     private enum Keys {
-        static let persistHistory = "persistHistory"
-        static let maxItems       = "maxItems"
-        static let hotkeyKeyCode  = "hotkeyKeyCode"
+        static let captureImages   = "captureImages"
+        static let persistHistory  = "persistHistory"
+        static let maxItems        = "maxItems"
+        static let hotkeyKeyCode   = "hotkeyKeyCode"
         static let hotkeyModifiers = "hotkeyModifiers"
     }
 
     private init() {
         let ud = UserDefaults.standard
+        launchAtLogin   = SMAppService.mainApp.status == .enabled
+        captureImages   = ud.object(forKey: Keys.captureImages)   as? Bool   ?? false
         persistHistory  = ud.object(forKey: Keys.persistHistory)  as? Bool   ?? true
         maxItems        = ud.object(forKey: Keys.maxItems)         as? Int    ?? 50
         hotkeyKeyCode   = UInt32(ud.object(forKey: Keys.hotkeyKeyCode)   as? Int ?? kVK_ANSI_V)

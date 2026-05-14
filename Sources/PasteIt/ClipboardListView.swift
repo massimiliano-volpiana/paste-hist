@@ -91,10 +91,12 @@ struct ClipboardRowView: View {
     let onTogglePin: () -> Void
 
     @State private var isHovered = false
+    @State private var thumbnail: NSImage? = nil
+    @State private var showPreview = false
 
     var body: some View {
         HStack(spacing: 10) {
-            // Pin button — always visible on the left, replaces the clipboard icon
+            // Pin button
             Button(action: onTogglePin) {
                 Image(systemName: item.isPinned ? "pin.fill" : "pin")
                     .font(.system(size: 13, weight: .light))
@@ -106,17 +108,64 @@ struct ClipboardRowView: View {
             .help(item.isPinned ? "Unpin" : "Pin")
             .frame(width: 20)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.preview)
-                    .font(.system(size: 13))
-                    .foregroundColor(isSelected ? .white : .primary)
-                    .lineLimit(2)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            if item.itemType == .image {
+                // Thumbnail
+                Group {
+                    if let img = thumbnail {
+                        Image(nsImage: img)
+                            .resizable()
+                            .scaledToFill()
+                    } else {
+                        Color.primary.opacity(0.08)
+                    }
+                }
+                .frame(width: 48, height: 34)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 4)
+                        .stroke(Color.white.opacity(0.15), lineWidth: 0.5)
+                )
+                .onTapGesture { showPreview.toggle() }
+                .popover(isPresented: $showPreview, arrowEdge: .trailing) {
+                    if let img = thumbnail {
+                        let size = img.size
+                        let maxW: CGFloat = 400
+                        let maxH: CGFloat = 300
+                        let scale = min(maxW / size.width, maxH / size.height, 1)
+                        Image(nsImage: img)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: size.width * scale, height: size.height * scale)
+                            .padding(8)
+                    }
+                }
+                .task {
+                    if let path = item.imagePath {
+                        thumbnail = NSImage(contentsOfFile: path)
+                    }
+                }
 
-                Text(relativeTime(from: item.timestamp))
-                    .font(.system(size: 10))
-                    .foregroundColor(isSelected ? .white.opacity(0.75) : .secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Image")
+                        .font(.system(size: 13))
+                        .foregroundColor(isSelected ? .white : .primary)
+                    Text(relativeTime(from: item.timestamp))
+                        .font(.system(size: 10))
+                        .foregroundColor(isSelected ? .white.opacity(0.75) : .secondary)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.preview)
+                        .font(.system(size: 13))
+                        .foregroundColor(isSelected ? .white : .primary)
+                        .lineLimit(2)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Text(relativeTime(from: item.timestamp))
+                        .font(.system(size: 10))
+                        .foregroundColor(isSelected ? .white.opacity(0.75) : .secondary)
+                }
             }
 
             Spacer(minLength: 0)
@@ -160,7 +209,7 @@ struct ClipboardListView: View {
 
     private var filtered: [ClipboardItem] {
         store.items.filter { item in
-            let matchesSearch = nav.searchText.isEmpty || item.text.localizedCaseInsensitiveContains(nav.searchText)
+            let matchesSearch = nav.searchText.isEmpty || (item.text ?? "").localizedCaseInsensitiveContains(nav.searchText)
             let matchesFilter = nav.activeFilter == .all || item.clipType == nav.activeFilter
             return matchesSearch && matchesFilter
         }

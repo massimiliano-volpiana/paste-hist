@@ -107,12 +107,19 @@ final class PopupWindowController: NSWindowController {
 
     func pasteItem(_ item: ClipboardItem) {
         PasteLog.log("=== pasteItem called ===")
-        PasteLog.log("Text: \(item.text.prefix(40))")
+        PasteLog.log("Text: \((item.text ?? "").prefix(40))")
         PasteLog.log("AXIsProcessTrusted: \(AXIsProcessTrusted())")
 
         let pb = NSPasteboard.general
         pb.clearContents()
-        pb.setString(item.text, forType: .string)
+        switch item.itemType {
+        case .text:
+            pb.setString(item.text ?? "", forType: .string)
+        case .image:
+            if let path = item.imagePath, let image = NSImage(contentsOfFile: path) {
+                pb.writeObjects([image])
+            }
+        }
         ClipboardMonitor.shared.syncAfterWrite()
         PasteLog.log("Clipboard set. changeCount=\(pb.changeCount)")
 
@@ -168,7 +175,7 @@ final class PopupWindowController: NSWindowController {
         let items = ClipboardStore.shared.items
         let filtered: [ClipboardItem] = nav.searchText.isEmpty
             ? items
-            : items.filter { $0.text.localizedCaseInsensitiveContains(nav.searchText) }
+            : items.filter { ($0.text ?? "").localizedCaseInsensitiveContains(nav.searchText) }
 
         switch event.keyCode {
         case 125: // arrow down

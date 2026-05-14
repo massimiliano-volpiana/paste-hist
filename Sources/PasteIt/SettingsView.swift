@@ -7,28 +7,59 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            Group {
+                // General section
+                SettingsSectionLabel("General")
 
-            // History section
-            SettingsSectionLabel("History")
+                SettingsRow {
+                    Text("Launch at login")
+                        .font(.system(size: 13))
+                    Spacer()
+                    Toggle("", isOn: $settings.launchAtLogin)
+                        .toggleStyle(.checkbox)
+                        .labelsHidden()
+                }
 
-            SettingsRow {
-                Text("Keep history between restarts")
-                    .font(.system(size: 13))
-                Spacer()
-                Toggle("", isOn: $settings.persistHistory)
-                    .toggleStyle(.checkbox)
-                    .labelsHidden()
-            }
+                Divider()
 
-            Divider().padding(.leading, 14)
+                // History section
+                SettingsSectionLabel("History")
 
-            SettingsRow {
-                Text("Max items")
-                    .font(.system(size: 13))
-                Spacer()
-                Stepper("\(settings.maxItems)", value: $settings.maxItems, in: 10...500, step: 10)
-                    .font(.system(size: 13))
-                    .fixedSize()
+                SettingsRow {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Capture images")
+                            .font(.system(size: 13))
+                        Text("Stored on disk, deleted when the item is removed")
+                            .font(.system(size: 11))
+                            .foregroundColor(.secondary)
+                    }
+                    Spacer()
+                    Toggle("", isOn: $settings.captureImages)
+                        .toggleStyle(.checkbox)
+                        .labelsHidden()
+                }
+
+                Divider().padding(.leading, 14)
+
+                SettingsRow {
+                    Text("Keep history between restarts")
+                        .font(.system(size: 13))
+                    Spacer()
+                    Toggle("", isOn: $settings.persistHistory)
+                        .toggleStyle(.checkbox)
+                        .labelsHidden()
+                }
+
+                Divider().padding(.leading, 14)
+
+                SettingsRow {
+                    Text("Max items")
+                        .font(.system(size: 13))
+                    Spacer()
+                    Stepper("\(settings.maxItems)", value: $settings.maxItems, in: 10...500, step: 10)
+                        .font(.system(size: 13))
+                        .fixedSize()
+                }
             }
 
             Divider()

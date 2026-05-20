@@ -8,80 +8,46 @@ struct SettingsView: View {
     var body: some View {
         VStack(spacing: 0) {
             Group {
-                // General section
                 SettingsSectionLabel("General")
-
                 SettingsRow {
-                    Text("Launch at login")
-                        .font(.system(size: 13))
+                    Text("Launch at login").font(.system(size: 13))
                     Spacer()
-                    Toggle("", isOn: $settings.launchAtLogin)
-                        .toggleStyle(.checkbox)
-                        .labelsHidden()
+                    Toggle("", isOn: $settings.launchAtLogin).toggleStyle(.checkbox).labelsHidden()
                 }
-
                 Divider()
-
-                // History section
                 SettingsSectionLabel("History")
-
                 SettingsRow {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Capture images")
-                            .font(.system(size: 13))
+                        Text("Capture images").font(.system(size: 13))
                         Text("Stored on disk, deleted when the item is removed")
-                            .font(.system(size: 11))
-                            .foregroundColor(.secondary)
+                            .font(.system(size: 11)).foregroundColor(.secondary)
                     }
                     Spacer()
-                    Toggle("", isOn: $settings.captureImages)
-                        .toggleStyle(.checkbox)
-                        .labelsHidden()
+                    Toggle("", isOn: $settings.captureImages).toggleStyle(.checkbox).labelsHidden()
                 }
-
                 Divider().padding(.leading, 14)
-
                 SettingsRow {
-                    Text("Keep history between restarts")
-                        .font(.system(size: 13))
+                    Text("Keep history between restarts").font(.system(size: 13))
                     Spacer()
-                    Toggle("", isOn: $settings.persistHistory)
-                        .toggleStyle(.checkbox)
-                        .labelsHidden()
+                    Toggle("", isOn: $settings.persistHistory).toggleStyle(.checkbox).labelsHidden()
                 }
-
                 Divider().padding(.leading, 14)
-
                 SettingsRow {
-                    Text("Max items")
-                        .font(.system(size: 13))
+                    Text("Max items").font(.system(size: 13))
                     Spacer()
                     Stepper("\(settings.maxItems)", value: $settings.maxItems, in: 10...500, step: 10)
-                        .font(.system(size: 13))
-                        .fixedSize()
+                        .font(.system(size: 13)).fixedSize()
                 }
             }
-
             Divider()
-
-            // Shortcut section
             SettingsSectionLabel("Shortcut")
-
             SettingsRow {
-                Text("Open PasteIt")
-                    .font(.system(size: 13))
+                Text("Open Paste Hist").font(.system(size: 13))
                 Spacer()
-                KeyRecorderButton(
-                    keyCode: $settings.hotkeyKeyCode,
-                    modifiers: $settings.hotkeyModifiers
-                )
+                KeyRecorderButton(keyCode: $settings.hotkeyKeyCode, modifiers: $settings.hotkeyModifiers)
             }
-
             Divider()
         }
-        .background(.regularMaterial)
-        .frame(width: 340)
-        .fixedSize()
     }
 }
 
@@ -129,9 +95,7 @@ struct KeyRecorderButton: View {
         .onDisappear { stopRecording() }
     }
 
-    private func toggleRecording() {
-        isRecording ? stopRecording() : startRecording()
-    }
+    private func toggleRecording() { isRecording ? stopRecording() : startRecording() }
 
     private func startRecording() {
         isRecording = true

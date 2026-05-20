@@ -203,6 +203,7 @@ struct ClipboardListView: View {
     @ObservedObject private var nav   = NavigationState.shared
     @FocusState private var searchFocused: Bool
     @State private var showHelp = false
+    @State private var showSettings = false
 
     var onPaste: (ClipboardItem) -> Void
     var onClose: () -> Void
@@ -216,6 +217,24 @@ struct ClipboardListView: View {
     }
 
     var body: some View {
+        ZStack {
+            listContent
+                .offset(x: showSettings ? -420 : 0)
+
+            settingsContent
+                .offset(x: showSettings ? 0 : 420)
+        }
+        .animation(.spring(response: 0.3, dampingFraction: 0.85), value: showSettings)
+        .background(.regularMaterial)
+        .onAppear { nav.reset() }
+        .onChange(of: nav.searchText)   { _ in nav.selectedIndex = 0 }
+        .onChange(of: searchFocused)    { focused in nav.isSearchFocused = focused }
+        .onChange(of: nav.activeFilter) { _ in nav.selectedIndex = 0 }
+    }
+
+    // MARK: - List
+
+    private var listContent: some View {
         VStack(spacing: 0) {
             // Search bar
             HStack(spacing: 8) {
@@ -321,23 +340,61 @@ struct ClipboardListView: View {
                 .popover(isPresented: $showHelp, arrowEdge: .top) {
                     HelpView()
                 }
+
+                Button {
+                    withAnimation { showSettings = true }
+                } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 13))
+                        .foregroundColor(.secondary)
+                }
+                .buttonStyle(.plain)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 7)
             .background(Color.primary.opacity(0.03))
         }
-        .background(.regularMaterial)
-        .onAppear {
-            nav.reset()
-        }
-        .onChange(of: nav.searchText) { _ in
-            nav.selectedIndex = 0
-        }
-        .onChange(of: searchFocused) { focused in
-            nav.isSearchFocused = focused
-        }
-        .onChange(of: nav.activeFilter) { _ in
-            nav.selectedIndex = 0
+    }
+
+    // MARK: - Settings
+
+    private var settingsContent: some View {
+        VStack(spacing: 0) {
+            // Header with back button
+            HStack {
+                Button {
+                    withAnimation { showSettings = false }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text("Back")
+                            .font(.system(size: 13))
+                    }
+                    .foregroundColor(.accentColor)
+                }
+                .buttonStyle(.plain)
+                Spacer()
+                Text("Settings")
+                    .font(.system(size: 13, weight: .semibold))
+                Spacer()
+                // invisible spacer to center title
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.left").opacity(0)
+                    Text("Back").opacity(0)
+                }
+                .font(.system(size: 13))
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(Color.primary.opacity(0.05))
+
+            Divider()
+
+            ScrollView {
+                SettingsView()
+                    .frame(maxWidth: .infinity)
+            }
         }
     }
 }

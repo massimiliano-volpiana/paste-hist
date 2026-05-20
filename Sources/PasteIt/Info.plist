@@ -3,20 +3,24 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>PasteIt</string>
+    <string>Paste Hist</string>
+    <key>CFBundleDisplayName</key>
+    <string>Paste Hist</string>
     <key>CFBundleIdentifier</key>
-    <string>com.pasteit.app</string>
+    <string>com.pastehist.app</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>2</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0</string>
+    <string>1.2</string>
     <key>CFBundleExecutable</key>
     <string>PasteIt</string>
+    <key>CFBundleIconFile</key>
+    <string>PasteHist</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>LSUIElement</key>
     <true/>
     <key>NSAccessibilityUsageDescription</key>
-    <string>PasteIt needs Accessibility access to simulate Cmd+V when pasting a clipboard item.</string>
+    <string>Paste Hist needs Accessibility access to paste the selected item automatically.</string>
 </dict>
 </plist>

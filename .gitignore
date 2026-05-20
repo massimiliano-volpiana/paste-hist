@@ -1,8 +1,15 @@
+# Build
 .build/
+*.app
+
+# macOS
 .DS_Store
 *.xcuserstate
 xcuserdata/
 DerivedData/
+
+# Swift PM
 *.resolved
-PasteIt.app
+
+# Dev scripts
 create_cert.sh

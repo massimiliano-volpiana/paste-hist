@@ -6,11 +6,11 @@ final class ClipboardStore: ObservableObject {
 
     @Published private(set) var items: [ClipboardItem] = []
 
-    private let defaultsKey = "pasteIt.clipboardHistory"
+    private let defaultsKey = "pasteHist.clipboardHistory"
 
     static let imagesDir: URL = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("PasteIt/images")
+            .appendingPathComponent("PasteHist/images")
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         return base
     }()

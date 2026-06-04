@@ -22,6 +22,8 @@ A lightweight native macOS clipboard manager inspired by Windows clipboard histo
 - **Image capture** — opt-in: copy images and screenshots to your history with thumbnail preview
 - **Settings** — accessible via ⚙ in the popup: launch at login, custom hotkey, history size, image capture
 - **Persisted history** — survives restarts and shutdowns (up to 50 items by default, configurable)
+- **Resizable window** — drag the edges to resize the panel; size is remembered between sessions
+- **Optimised for large histories** — list uses lazy rendering, no slowdown even with hundreds of items
 
 ---
 

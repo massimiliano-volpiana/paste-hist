@@ -8,10 +8,12 @@ final class NavigationState: ObservableObject {
     @Published var searchText: String = ""
     @Published var activeFilter: ClipType = .all
     @Published var isSearchFocused: Bool = false
+    @Published var showSettings: Bool = false
 
     func reset() {
         selectedIndex = 0
         searchText = ""
         activeFilter = .all
+        showSettings = false
     }
 }

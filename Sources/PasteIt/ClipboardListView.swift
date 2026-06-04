@@ -36,6 +36,8 @@ private struct HelpView: View {
                             : "History not saved — cleared on restart")
                 HelpRow(icon: "number",
                         text: "Up to \(settings.maxItems) items kept; oldest removed automatically")
+                HelpRow(icon: "arrow.up.left.and.arrow.down.right",
+                        text: "Drag the window edges to resize — size is remembered")
             }
         }
         .padding(14)
@@ -203,7 +205,6 @@ struct ClipboardListView: View {
     @ObservedObject private var nav   = NavigationState.shared
     @FocusState private var searchFocused: Bool
     @State private var showHelp = false
-    @State private var showSettings = false
 
     var onPaste: (ClipboardItem) -> Void
     var onClose: () -> Void
@@ -217,14 +218,19 @@ struct ClipboardListView: View {
     }
 
     var body: some View {
-        ZStack {
-            listContent
-                .offset(x: showSettings ? -420 : 0)
+        GeometryReader { geo in
+            ZStack {
+                listContent
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .offset(x: nav.showSettings ? -geo.size.width : 0)
 
-            settingsContent
-                .offset(x: showSettings ? 0 : 420)
+                settingsContent
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .offset(x: nav.showSettings ? 0 : geo.size.width)
+            }
+            .animation(.spring(response: 0.3, dampingFraction: 0.85), value: nav.showSettings)
+            .clipped()
         }
-        .animation(.spring(response: 0.3, dampingFraction: 0.85), value: showSettings)
         .background(.regularMaterial)
         .onAppear { nav.reset() }
         .onChange(of: nav.searchText)   { _ in nav.selectedIndex = 0 }
@@ -286,7 +292,7 @@ struct ClipboardListView: View {
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
-                        VStack(spacing: 2) {
+                        LazyVStack(spacing: 2) {
                             ForEach(Array(filtered.enumerated()), id: \.element.id) { index, item in
                                 ClipboardRowView(
                                     item: item,
@@ -342,7 +348,7 @@ struct ClipboardListView: View {
                 }
 
                 Button {
-                    withAnimation { showSettings = true }
+                    withAnimation { nav.showSettings = true }
                 } label: {
                     Image(systemName: "gearshape")
                         .font(.system(size: 13))
@@ -363,7 +369,7 @@ struct ClipboardListView: View {
             // Header with back button
             HStack {
                 Button {
-                    withAnimation { showSettings = false }
+                    withAnimation { nav.showSettings = false }
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")

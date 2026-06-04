@@ -14,10 +14,21 @@ final class PopupWindowController: NSWindowController {
 
     // MARK: - Factory
 
+    private static let sizeKey   = "pasteHist.popupSize"
+    private static let defaultW: CGFloat = 420
+    private static let defaultH: CGFloat = 500
+    private static let minSize  = NSSize(width: 320, height: 300)
+    private static let maxSize  = NSSize(width: 680, height: 900)
+
     static func makePanel() -> PopupWindowController {
+        let saved  = UserDefaults.standard.string(forKey: sizeKey)
+                       .map { NSSizeFromString($0) } ?? NSSize(width: defaultW, height: defaultH)
+        let w = max(minSize.width,  min(maxSize.width,  saved.width))
+        let h = max(minSize.height, min(maxSize.height, saved.height))
+
         let panel = PasteItPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 420, height: 500),
-            styleMask: [.nonactivatingPanel, .titled, .fullSizeContentView, .closable],
+            contentRect: NSRect(x: 0, y: 0, width: w, height: h),
+            styleMask: [.nonactivatingPanel, .titled, .fullSizeContentView, .closable, .resizable],
             backing: .buffered,
             defer: false
         )
@@ -31,11 +42,21 @@ final class PopupWindowController: NSWindowController {
         panel.backgroundColor = .clear
         panel.hasShadow = true
         panel.isOpaque = false
+        panel.minSize = minSize
+        panel.maxSize = maxSize
+
         return PopupWindowController(window: panel)
     }
 
     func configure() {
         guard let panel = window else { return }
+        // Save size to UserDefaults whenever the user resizes
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(windowDidResize(_:)),
+            name: NSWindow.didResizeNotification,
+            object: panel
+        )
         let rootView = ClipboardListView(
             onPaste: { [weak self] item in self?.pasteItem(item) },
             onClose: { [weak self] in self?.hide() }
@@ -102,6 +123,11 @@ final class PopupWindowController: NSWindowController {
     }
 
     var isVisible: Bool { window?.isVisible ?? false }
+
+    @objc private func windowDidResize(_ note: Notification) {
+        guard let size = window?.frame.size else { return }
+        UserDefaults.standard.set(NSStringFromSize(size), forKey: Self.sizeKey)
+    }
 
     // MARK: - Paste
 

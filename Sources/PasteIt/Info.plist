@@ -2,25 +2,25 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key>
-    <string>Paste Hist</string>
-    <key>CFBundleDisplayName</key>
-    <string>Paste Hist</string>
-    <key>CFBundleIdentifier</key>
-    <string>com.pastehist.app</string>
-    <key>CFBundleVersion</key>
-    <string>2</string>
-    <key>CFBundleShortVersionString</key>
-    <string>1.2</string>
-    <key>CFBundleExecutable</key>
-    <string>PasteIt</string>
-    <key>CFBundleIconFile</key>
-    <string>PasteHist</string>
-    <key>NSPrincipalClass</key>
-    <string>NSApplication</string>
-    <key>LSUIElement</key>
-    <true/>
-    <key>NSAccessibilityUsageDescription</key>
-    <string>Paste Hist needs Accessibility access to paste the selected item automatically.</string>
+	<key>CFBundleDisplayName</key>
+	<string>Paste Hist</string>
+	<key>CFBundleExecutable</key>
+	<string>PasteIt</string>
+	<key>CFBundleIconFile</key>
+	<string>PasteHist</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.pastehist.app</string>
+	<key>CFBundleName</key>
+	<string>Paste Hist</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.5</string>
+	<key>CFBundleVersion</key>
+	<string>3</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAccessibilityUsageDescription</key>
+	<string>Paste Hist needs Accessibility access to paste the selected item automatically.</string>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
 </dict>
 </plist>

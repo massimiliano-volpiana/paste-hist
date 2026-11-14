@@ -27,7 +27,7 @@ final class AppSettings: ObservableObject {
         didSet {
             UserDefaults.standard.set(persistHistory, forKey: Keys.persistHistory)
             if !persistHistory {
-                UserDefaults.standard.removeObject(forKey: "pasteIt.clipboardHistory")
+                ClipboardStore.shared.deletePersistedHistory()
             }
         }
     }

@@ -53,8 +53,8 @@ final class PopupWindowController: NSWindowController {
         // Save size to UserDefaults whenever the user resizes
         NotificationCenter.default.addObserver(
             self,
-            selector: #selector(windowDidResize(_:)),
-            name: NSWindow.didResizeNotification,
+            selector: #selector(windowDidEndLiveResize(_:)),
+            name: NSWindow.didEndLiveResizeNotification,
             object: panel
         )
         let rootView = ClipboardListView(
@@ -124,7 +124,7 @@ final class PopupWindowController: NSWindowController {
 
     var isVisible: Bool { window?.isVisible ?? false }
 
-    @objc private func windowDidResize(_ note: Notification) {
+    @objc private func windowDidEndLiveResize(_ note: Notification) {
         guard let size = window?.frame.size else { return }
         UserDefaults.standard.set(NSStringFromSize(size), forKey: Self.sizeKey)
     }
@@ -198,10 +198,7 @@ final class PopupWindowController: NSWindowController {
 
     private func handleKey(_ event: NSEvent) -> NSEvent? {
         let nav = NavigationState.shared
-        let items = ClipboardStore.shared.items
-        let filtered: [ClipboardItem] = nav.searchText.isEmpty
-            ? items
-            : items.filter { ($0.text ?? "").localizedCaseInsensitiveContains(nav.searchText) }
+        let filtered = ClipboardStore.shared.filteredItems(searchText: nav.searchText, filter: nav.activeFilter)
 
         switch event.keyCode {
         case 125: // arrow down

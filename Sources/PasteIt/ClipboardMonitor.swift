@@ -14,10 +14,12 @@ final class ClipboardMonitor {
 
     func start() {
         lastChangeCount = NSPasteboard.general.changeCount
-        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             self?.poll()
         }
-        RunLoop.main.add(timer!, forMode: .common)
+        timer.tolerance = 0.25
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
     }
 
     func stop() {
@@ -38,12 +40,18 @@ final class ClipboardMonitor {
 
         // Images take priority over text (screenshots have both)
         if AppSettings.shared.captureImages {
-            let imageTypes: [NSPasteboard.PasteboardType] = [.tiff, .png,
-                NSPasteboard.PasteboardType("public.image")]
-            if pb.availableType(from: imageTypes) != nil,
-               let images = pb.readObjects(forClasses: [NSImage.self], options: nil) as? [NSImage],
-               let image = images.first {
-                store.add(image: image)
+            if let png = pb.data(forType: .png) {
+                store.add(imageData: png, isPNG: true)
+                return
+            }
+            if let tiff = pb.data(forType: .tiff) {
+                store.add(imageData: tiff, isPNG: false)
+                return
+            }
+            if pb.availableType(from: [NSPasteboard.PasteboardType("public.image")]) != nil,
+               let image = (pb.readObjects(forClasses: [NSImage.self], options: nil) as? [NSImage])?.first,
+               let tiff = image.tiffRepresentation {
+                store.add(imageData: tiff, isPNG: false)
                 return
             }
         }

@@ -7,6 +7,8 @@ final class ClipboardStore: ObservableObject {
     @Published private(set) var items: [ClipboardItem] = []
 
     private let defaultsKey = "pasteHist.clipboardHistory"
+    private let maxImageBytes = 50_000_000
+    private let persistenceQueue = DispatchQueue(label: "com.pastehist.persistence", qos: .utility)
 
     static let imagesDir: URL = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -15,7 +17,21 @@ final class ClipboardStore: ObservableObject {
         return base
     }()
 
-    private init() { load() }
+    private init() {
+        load()
+        removeOrphanImages()
+    }
+
+    // MARK: - Query
+
+    func filteredItems(searchText: String, filter: ClipType) -> [ClipboardItem] {
+        guard !searchText.isEmpty || filter != .all else { return items }
+        return items.filter { item in
+            let matchesSearch = searchText.isEmpty || (item.text ?? "").localizedCaseInsensitiveContains(searchText)
+            let matchesFilter = filter == .all || item.clipType == filter
+            return matchesSearch && matchesFilter
+        }
+    }
 
     // MARK: - Add
 
@@ -26,17 +42,19 @@ final class ClipboardStore: ObservableObject {
         insert(ClipboardItem(text: text))
     }
 
-    func add(image: NSImage) {
-        // Limit to 10 MB of raw TIFF data to avoid huge files
-        guard let tiff = image.tiffRepresentation, tiff.count < 10_000_000 else { return }
-        guard let bitmap = NSBitmapImageRep(data: tiff),
-              let png = bitmap.representation(using: .png, properties: [:]) else { return }
-        let id = UUID()
-        let url = ClipboardStore.imagesDir.appendingPathComponent("\(id.uuidString).png")
-        guard (try? png.write(to: url)) != nil else { return }
-        var item = ClipboardItem(imagePath: url.path)
-        // Override id so the filename matches the item id
-        insert(item)
+    func add(imageData: Data, isPNG: Bool) {
+        guard imageData.count < maxImageBytes else { return }
+        persistenceQueue.async { [weak self] in
+            let png = isPNG
+                ? imageData
+                : NSBitmapImageRep(data: imageData)?.representation(using: .png, properties: [:])
+            guard let png else { return }
+            let url = ClipboardStore.imagesDir.appendingPathComponent("\(UUID().uuidString).png")
+            guard (try? png.write(to: url)) != nil else { return }
+            DispatchQueue.main.async {
+                self?.insert(ClipboardItem(imagePath: url.path))
+            }
+        }
     }
 
     private func insert(_ item: ClipboardItem) {
@@ -91,12 +109,36 @@ final class ClipboardStore: ObservableObject {
         try? FileManager.default.removeItem(atPath: path)
     }
 
+    // images left behind when history was not persisted or the app was killed mid-write
+    private func removeOrphanImages() {
+        let referencedPaths = Set(items.compactMap { $0.imagePath })
+        persistenceQueue.async {
+            let files = (try? FileManager.default.contentsOfDirectory(
+                at: ClipboardStore.imagesDir, includingPropertiesForKeys: nil)) ?? []
+            for file in files where !referencedPaths.contains(file.path) {
+                try? FileManager.default.removeItem(at: file)
+            }
+        }
+    }
+
     // MARK: - Persistence
 
     private func save() {
         guard AppSettings.shared.persistHistory else { return }
-        if let data = try? JSONEncoder().encode(items) {
-            UserDefaults.standard.set(data, forKey: defaultsKey)
+        let snapshot = items
+        let key = defaultsKey
+        persistenceQueue.async {
+            if let data = try? JSONEncoder().encode(snapshot) {
+                UserDefaults.standard.set(data, forKey: key)
+            }
+        }
+    }
+
+    // runs on the persistence queue so a pending save cannot rewrite the history afterwards
+    func deletePersistedHistory() {
+        let key = defaultsKey
+        persistenceQueue.async {
+            UserDefaults.standard.removeObject(forKey: key)
         }
     }
 

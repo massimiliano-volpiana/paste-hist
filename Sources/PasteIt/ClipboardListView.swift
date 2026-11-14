@@ -84,6 +84,34 @@ private struct FilterChip: View {
     }
 }
 
+// MARK: - Image preview
+private struct ImagePreview: View {
+    let path: String?
+    @State private var image: NSImage? = nil
+
+    var body: some View {
+        Group {
+            if let img = image {
+                let size = img.size
+                let maxW: CGFloat = 400
+                let maxH: CGFloat = 300
+                let scale = min(maxW / size.width, maxH / size.height, 1)
+                Image(nsImage: img)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: size.width * scale, height: size.height * scale)
+            } else {
+                ProgressView().frame(width: 80, height: 60)
+            }
+        }
+        .padding(8)
+        .task {
+            guard let path else { return }
+            image = await ThumbnailCache.preview(for: path)
+        }
+    }
+}
+
 // MARK: - Single row
 struct ClipboardRowView: View {
     let item: ClipboardItem
@@ -95,6 +123,10 @@ struct ClipboardRowView: View {
     @State private var isHovered = false
     @State private var thumbnail: NSImage? = nil
     @State private var showPreview = false
+
+    private var displayedThumbnail: NSImage? {
+        thumbnail ?? item.imagePath.flatMap(ThumbnailCache.cachedThumbnail(for:))
+    }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -113,7 +145,7 @@ struct ClipboardRowView: View {
             if item.itemType == .image {
                 // Thumbnail
                 Group {
-                    if let img = thumbnail {
+                    if let img = displayedThumbnail {
                         Image(nsImage: img)
                             .resizable()
                             .scaledToFill()
@@ -129,22 +161,11 @@ struct ClipboardRowView: View {
                 )
                 .onTapGesture { showPreview.toggle() }
                 .popover(isPresented: $showPreview, arrowEdge: .trailing) {
-                    if let img = thumbnail {
-                        let size = img.size
-                        let maxW: CGFloat = 400
-                        let maxH: CGFloat = 300
-                        let scale = min(maxW / size.width, maxH / size.height, 1)
-                        Image(nsImage: img)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: size.width * scale, height: size.height * scale)
-                            .padding(8)
-                    }
+                    ImagePreview(path: item.imagePath)
                 }
-                .task {
-                    if let path = item.imagePath {
-                        thumbnail = NSImage(contentsOfFile: path)
-                    }
+                .task(id: item.id) {
+                    guard displayedThumbnail == nil, let path = item.imagePath else { return }
+                    thumbnail = await ThumbnailCache.thumbnail(for: path)
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -210,11 +231,7 @@ struct ClipboardListView: View {
     var onClose: () -> Void
 
     private var filtered: [ClipboardItem] {
-        store.items.filter { item in
-            let matchesSearch = nav.searchText.isEmpty || (item.text ?? "").localizedCaseInsensitiveContains(nav.searchText)
-            let matchesFilter = nav.activeFilter == .all || item.clipType == nav.activeFilter
-            return matchesSearch && matchesFilter
-        }
+        store.filteredItems(searchText: nav.searchText, filter: nav.activeFilter)
     }
 
     var body: some View {
@@ -241,7 +258,8 @@ struct ClipboardListView: View {
     // MARK: - List
 
     private var listContent: some View {
-        VStack(spacing: 0) {
+        let filtered = self.filtered
+        return VStack(spacing: 0) {
             // Search bar
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
@@ -312,14 +330,15 @@ struct ClipboardListView: View {
                                         }
                                     }
                                 )
-                                .id(index)
+                                .id(item.id)
                             }
                         }
                         .padding(.vertical, 6)
                         .padding(.horizontal, 6)
                     }
                     .onChange(of: nav.selectedIndex) { newIndex in
-                        withAnimation { proxy.scrollTo(newIndex, anchor: .center) }
+                        guard filtered.indices.contains(newIndex) else { return }
+                        withAnimation { proxy.scrollTo(filtered[newIndex].id, anchor: .center) }
                     }
                 }
             }

@@ -1,16 +1,16 @@
 #!/bin/bash
 set -e
 
-APP=/Applications/PasteHist.app
+APP="/Applications/Paste Hist.app"
 
 echo "→ Building…"
 cd "$(dirname "$0")"
-swift build
+swift build -c release
 
 echo "→ Installing…"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/debug/PasteIt "$APP/Contents/MacOS/PasteIt"
+cp .build/release/PasteIt "$APP/Contents/MacOS/PasteIt"
 cp Sources/PasteIt/Info.plist "$APP/Contents/Info.plist"
 cp Sources/PasteIt/Assets/PasteHist.icns "$APP/Contents/Resources/PasteHist.icns" 2>/dev/null || true
 
